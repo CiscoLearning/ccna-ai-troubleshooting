@@ -1,0 +1,389 @@
+annotations:
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: 172.16.10.10
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 80.0
+    y1: -400.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: "Gi0/1 172.16.10.1\nGi0/0 10.0.12.2"
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 80.0
+    y1: -240.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: "Gi0/0 10.0.12.1\nVlan20 192.168.20.1\nVlan30 192.168.30.1"
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 80.0
+    y1: -80.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: "Floor 2 (VLAN 20)\n192.168.20.10"
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: -280.0
+    y1: 160.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: "Floor 3 (VLAN 30)\n192.168.30.10"
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 160.0
+    y1: 160.0
+    z_index: 2
+smart_annotations: []
+nodes:
+  - boot_disk_size: null
+    configuration:
+      - name: node.cfg
+        content: |-
+          hostname INTRANET-SRV
+          USERNAME=cisco
+          PASSWORD=cisco
+          ip address add 172.16.10.10/24 dev eth0
+          ip link set dev eth0 up
+          ip route add default via 172.16.10.1
+          mkdir -p /var/www
+          echo '<html><body><h1>Brightwater Logistics intranet</h1></body></html>' > /var/www/index.html
+          httpd -p 80 -h /var/www
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n0
+    image_definition: null
+    label: INTRANET-SRV
+    node_definition: alpine
+    parameters: {}
+    ram: null
+    tags: []
+    x: 0
+    y: -400
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+  - boot_disk_size: null
+    configuration:
+      - name: ios_config.txt
+        content: |-
+          hostname CORE-R1
+          no ip domain lookup
+          no service config
+          !
+          interface Loopback0
+           ip address 10.255.0.2 255.255.255.255
+          !
+          interface GigabitEthernet0/0
+           description WAN to GW-SW1
+           ip address 10.0.12.2 255.255.255.252
+           no shutdown
+          !
+          interface GigabitEthernet0/1
+           description Server segment
+           ip address 172.16.10.1 255.255.255.0
+           no shutdown
+          !
+          router ospf 1
+           router-id 10.255.0.2
+           passive-interface GigabitEthernet0/1
+           network 10.0.12.0 0.0.0.3 area 0
+           network 10.255.0.2 0.0.0.0 area 0
+           network 172.16.10.0 0.0.0.255 area 0
+          !
+          line con 0
+           logging synchronous
+           exec-timeout 0 0
+          !
+          end
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n1
+    image_definition: null
+    label: CORE-R1
+    node_definition: iosv
+    parameters: {}
+    ram: null
+    tags: []
+    x: 0
+    y: -240
+    interfaces:
+      - id: i0
+        label: Loopback0
+        mac_address: null
+        type: loopback
+      - id: i1
+        label: GigabitEthernet0/0
+        mac_address: null
+        type: physical
+        slot: 0
+      - id: i2
+        label: GigabitEthernet0/1
+        mac_address: null
+        type: physical
+        slot: 1
+      - id: i3
+        label: GigabitEthernet0/2
+        mac_address: null
+        type: physical
+        slot: 2
+      - id: i4
+        label: GigabitEthernet0/3
+        mac_address: null
+        type: physical
+        slot: 3
+  - boot_disk_size: null
+    configuration:
+      - name: ios_config.txt
+        content: |-
+          hostname GW-SW1
+          no ip domain lookup
+          no service config
+          username netops privilege 15 secret LAB-ONLY-netops
+          vtp mode transparent
+          ip routing
+          !
+          vlan 20
+           name FLOOR2
+          vlan 30
+           name FLOOR3
+          !
+          interface Loopback0
+           ip address 10.255.0.1 255.255.255.255
+          !
+          interface GigabitEthernet0/0
+           description WAN to CORE-R1
+           no switchport
+           ip address 10.0.12.1 255.255.255.252
+           no shutdown
+          !
+          interface GigabitEthernet0/1
+           description PC-F2 Floor 2
+           switchport mode access
+           switchport access vlan 20
+           spanning-tree portfast
+          !
+          interface GigabitEthernet0/2
+           description PC-F3 Floor 3
+           switchport mode access
+           switchport access vlan 30
+           spanning-tree portfast
+          !
+          interface Vlan20
+           description Floor 2 users
+           ip address 192.168.20.1 255.255.255.0
+           no shutdown
+          !
+          interface Vlan30
+           description Floor 3 users (CHG-0815)
+           ip address 192.168.30.1 255.255.255.0
+           no shutdown
+          !
+          router ospf 1
+           router-id 10.255.0.1
+           passive-interface Vlan20
+           network 10.0.12.0 0.0.0.3 area 0
+           network 10.255.0.1 0.0.0.0 area 0
+           network 192.168.20.0 0.0.0.255 area 0
+          !
+          snmp-server community LAB-ONLY-RO RO
+          !
+          ! IOSvL2 leaves SVIs configured at boot down until they are bounced once
+          event manager applet LAB-SVI-BOOT-FIX
+           event timer countdown time 60
+           action 1.0 cli command "enable"
+           action 2.0 cli command "configure terminal"
+           action 3.0 cli command "interface Vlan20"
+           action 3.1 cli command "shutdown"
+           action 3.2 cli command "no shutdown"
+           action 4.0 cli command "interface Vlan30"
+           action 4.1 cli command "shutdown"
+           action 4.2 cli command "no shutdown"
+           action 5.0 cli command "end"
+          !
+          line con 0
+           logging synchronous
+           exec-timeout 0 0
+          line vty 0 4
+           login local
+          !
+          end
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n2
+    image_definition: null
+    label: GW-SW1
+    node_definition: iosvl2
+    parameters: {}
+    ram: null
+    tags: []
+    x: 0
+    y: -80
+    interfaces:
+      - id: i0
+        label: Loopback0
+        mac_address: null
+        type: loopback
+      - id: i1
+        label: GigabitEthernet0/0
+        mac_address: null
+        type: physical
+        slot: 0
+      - id: i2
+        label: GigabitEthernet0/1
+        mac_address: null
+        type: physical
+        slot: 1
+      - id: i3
+        label: GigabitEthernet0/2
+        mac_address: null
+        type: physical
+        slot: 2
+      - id: i4
+        label: GigabitEthernet0/3
+        mac_address: null
+        type: physical
+        slot: 3
+  - boot_disk_size: null
+    configuration:
+      - name: node.cfg
+        content: |-
+          hostname PC-F2
+          USERNAME=cisco
+          PASSWORD=cisco
+          ip address add 192.168.20.10/24 dev eth0
+          ip link set dev eth0 up
+          ip route add default via 192.168.20.1
+          echo '172.16.10.10 intranet.brightwater.example intranet' >> /etc/hosts
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n3
+    image_definition: null
+    label: PC-F2
+    node_definition: alpine
+    parameters: {}
+    ram: null
+    tags: []
+    x: -200
+    y: 80
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+  - boot_disk_size: null
+    configuration:
+      - name: node.cfg
+        content: |-
+          hostname PC-F3
+          USERNAME=cisco
+          PASSWORD=cisco
+          ip address add 192.168.30.10/24 dev eth0
+          ip link set dev eth0 up
+          ip route add default via 192.168.30.1
+          echo '172.16.10.10 intranet.brightwater.example intranet' >> /etc/hosts
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n4
+    image_definition: null
+    label: PC-F3
+    node_definition: alpine
+    parameters: {}
+    ram: null
+    tags: []
+    x: 200
+    y: 80
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+links:
+  - id: l0
+    n1: n2
+    n2: n1
+    i1: i1
+    i2: i1
+    conditioning: {}
+    label: GW-SW1-GigabitEthernet0/0<->CORE-R1-GigabitEthernet0/0
+  - id: l1
+    n1: n2
+    n2: n3
+    i1: i2
+    i2: i0
+    conditioning: {}
+    label: GW-SW1-GigabitEthernet0/1<->PC-F2-eth0
+  - id: l2
+    n1: n2
+    n2: n4
+    i1: i3
+    i2: i0
+    conditioning: {}
+    label: GW-SW1-GigabitEthernet0/2<->PC-F3-eth0
+  - id: l3
+    n1: n1
+    n2: n0
+    i1: i2
+    i2: i0
+    conditioning: {}
+    label: CORE-R1-GigabitEthernet0/1<->INTRANET-SRV-eth0
+lab:
+  description: Brightwater Logistics reachability ticket for the AI-assisted network troubleshooting tutorial
+  notes: ''
+  title: AI-Assisted Troubleshooting - Brightwater Logistics
+  version: 0.3.0
